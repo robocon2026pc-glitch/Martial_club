@@ -25,8 +25,8 @@ setup(
     extras_require={'test': ['pytest']},
     entry_points={
         'console_scripts': [
-            # Brain FSM — mission sequencer (v3 is the active version)
-            'drive_fsm_v3   = martial_club.drive_fsm_v3:main',
+            # Brain FSM — mission sequencer (v2 is the active version)
+            'drive_fsm_v2   = martial_club.drive_fsm_v2:main',
             'final_vis      = martial_club.vis_done:main',
             # Navigation
             'odom_navigator = martial_club.odom_navigator:main',
