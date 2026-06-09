@@ -1,0 +1,15 @@
+# Goal — pass 0.0 for any field to use node defaults
+float32 target_distance   # final docking distance (m)
+float32 lateral_tol       # acceptable x error (m)
+float32 depth_tol         # acceptable z error (m)
+---
+# Result
+bool    success
+string  reason            # 'aligned' | 'lost' | 'cancelled' | 'timeout'
+float32 final_x           # x_cam at exit (m)
+float32 final_z           # z_cam at exit (m)
+---
+# Feedback
+float32 current_x
+float32 current_z
+uint8   phase             # 1=coarse_approach 2=align_x 3=final_approach

@@ -1,0 +1,8 @@
+# Goal
+float32 target_yaw  # Target angle in radians (-3.14 to 3.14)
+---
+# Result
+bool success
+---
+# Feedback
+float32 angular_distance_remaining

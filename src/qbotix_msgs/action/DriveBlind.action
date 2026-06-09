@@ -1,0 +1,10 @@
+# Goal (What the Brain requests)
+float32 target_x
+float32 target_y
+bool local_frame  # if true, target_x/y are in robot body frame (rotated by current yaw)
+---
+# Result (What the Server returns when finished)
+bool success
+---
+# Feedback (What the Server streams while driving)
+float32 distance_remaining

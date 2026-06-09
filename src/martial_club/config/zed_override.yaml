@@ -1,0 +1,29 @@
+# ZED ROS2 wrapper parameter overrides for qbotix
+
+/zed/zed_node:
+    ros__parameters:
+
+        general:
+            grab_resolution: 'HD720'
+            grab_frame_rate: 30
+            pub_resolution: 'NATIVE'
+            pub_frame_rate: 15.0
+            self_calib: true             # was false — corrects camera-IMU extrinsic drift
+                                         # that causes slow bias → snap corrections
+
+        depth:
+            depth_mode: 'NEURAL'
+            min_depth: 0.2
+            max_depth: 5.0
+
+        pos_tracking:
+            pos_tracking_enabled: true
+            pos_tracking_mode: 'GEN_3'
+            base_frame: 'base_footprint'
+            imu_fusion: true
+            set_gravity_as_origin: true  # locks Z-axis to gravity at startup — eliminates
+                                         # vertical drift that rotates into XY pose jumps
+                                         # on an uneven floor surface
+
+        object_detection:
+            od_enabled: false

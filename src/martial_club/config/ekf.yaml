@@ -1,0 +1,132 @@
+ekf_filter_node:
+  ros__parameters:
+
+    frequency: 30.0
+    sensor_timeout: 0.1
+    two_d_mode: true
+    use_sim_time: false
+
+    map_frame:       map
+    odom_frame:      odom
+    base_link_frame: base_footprint
+    world_frame:     odom
+
+    # ── Sensor 0 : ZED wrapper odometry ─────────────────────────────────────
+    # What we fuse and why:
+    #   x, y       → absolute position from VIO (primary source)
+    #   yaw        → NOT fused here; ZED absolute yaw drifts without loop closure.
+    #                Heading comes from IMU yaw rate below, which is far stabler.
+    #   vyaw       → fused from odom so the EKF has velocity context between
+    #                IMU updates, but IMU is the primary heading rate source.
+    #
+    # odom0_differential: false
+    #   ZED gives an absolute pose in its own odom frame, not incremental deltas.
+    #   Differential mode would difference consecutive poses which destroys the
+    #   VIO's loop-closure-free position estimate.
+    #
+    # mahal_threshold:
+    #   This is the key fix for pose jumps. The Mahalanobis distance threshold
+    #   rejects any measurement whose innovation exceeds this many standard
+    #   deviations from the current state estimate. When ZED re-localizes after
+    #   losing features, its pose jumps — the innovation spikes — and the EKF
+    #   rejects that measurement entirely instead of incorporating the jump.
+    #   Value of 3.0 = reject measurements more than 3σ from current estimate.
+    #   Tune down toward 2.0 if jumps still occur; up toward 5.0 if valid large
+    #   motions are being rejected.
+    odom0: /zed/zed_node/odom
+    odom0_config: [
+      true,  true,  false,    # x,      y,      z
+      false, false, false,    # roll,   pitch,  yaw
+      false, false, false,    # vx,     vy,     vz
+      false, false, false,     # vroll,  vpitch, vyaw
+      false, false, false     # ax,     ay,     az
+    ]
+    odom0_queue_size:       10
+    odom0_nodelay:          false
+    odom0_differential:     false     # consume pose deltas, not absolute pose —
+                                     # ZED re-localization jumps become large deltas
+                                     # that the rejection gate catches and discards
+                                     # instead of being absorbed into the state
+    odom0_relative:         false
+    odom0_pose_rejection_threshold:  3.0   # position jumps
+    odom0_twist_rejection_threshold: 5.0   # be looser on velocity# Mahalanobis gate — primary pose-jump defence
+    smooth_lagged_data: true
+    history_length: 0.3  # seconds; cover your worst-case latency window
+    # ── Sensor 1 : ZED IMU ───────────────────────────────────────────────────
+    # Only yaw rate is fused. Linear acceleration is disabled because tracked
+    # robots generate large vibration spikes that the EKF cannot distinguish
+    # from real acceleration — enabling ax/ay would cause position jumps on
+    # every track-slap event.
+    imu0: /zed/zed_node/imu/data
+    imu0_config: [
+      false, false, false,    # x,      y,      z
+      false, false, true,    # roll,   pitch,  yaw
+      false, false, false,    # vx,     vy,     vz
+      false, false, true,     # vroll,  vpitch, vyaw    ← primary heading rate
+      false, false, false     # ax,     ay,     az
+    ]
+    imu0_queue_size:                    10
+    imu0_nodelay:                       false
+    imu0_differential:                  false
+    imu0_relative:                      false
+    imu0_remove_gravitational_acceleration: true
+    imu0_rejection_threshold: 2.5       # tighter gate on IMU — gyro spikes from track impacts
+
+    
+
+    # ── Process Noise Covariance (Q) ─────────────────────────────────────────
+    # How much the state is allowed to change unpredictably per EKF step.
+    #
+    # x, y = 0.10  (was 0.05)
+    #   The old value was too small — the filter over-trusted its own position
+    #   prediction, so when ZED provided a corrective measurement the EKF
+    #   issued a large step correction. Higher Q lets the filter accept sensor
+    #   measurements more gradually, distributing corrections over several steps.
+    #
+    # yaw = 0.10  (was 0.06)
+    #   Heading uncertainty on a tracked robot is higher than wheeled robots —
+    #   track slip, floor irregularities, and camera vibration all contribute.
+    #   Low yaw Q was the second cause of the small-deviation overreaction.
+    #
+    # vyaw = 0.05  (was 0.02)
+    #   Tracked chassis has irregular yaw rate due to differential slip.
+    #   IMU provides good data but the mechanical noise floor is high.
+    #
+    # vx, vy = 0.025  unchanged — linear motion is predictable on flat floors.
+    #
+    # Rows/cols: x y z roll pitch yaw vx vy vz vroll vpitch vyaw ax ay az
+    process_noise_covariance: [
+      0.10,  0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.10,  0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.06,  0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.03,  0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.03,  0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.1,  0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.025, 0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.025, 0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.04,  0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.01,  0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.01,  0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.05,  0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.01,  0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.01,  0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.015
+    ]
+
+    initial_estimate_covariance: [
+      1.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   1.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   1.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   1.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   1.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   1.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   1.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   1.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   1.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   1.0,   0.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   1.0,   0.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   1.0,   0.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   1.0,   0.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   1.0,   0.0,
+      0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   1.0
+    ]

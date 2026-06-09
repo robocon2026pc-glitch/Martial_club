@@ -1,0 +1,26 @@
+# ROS 2 workspace build artifacts
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.eggs/
+dist/
+
+# TensorRT engine — device-specific, regenerate from .pt via export script
+# Uncomment the next line if you don't want to track it in git
+# src/martial_club/Models/*.engine
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

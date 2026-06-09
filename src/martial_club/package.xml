@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>martial_club</name>
+  <version>1.0.0</version>
+  <description>Robocon 2026 Martial Club — Part 1 of 3: Navigation, Vision, and Brain FSM</description>
+  <maintainer email="roboconclaude@gmail.com">Team_Qboix</maintainer>
+  <license>Apache-2.0</license>
+
+  <!-- ROS runtime deps -->
+  <depend>rclpy</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>action_msgs</depend>
+  <depend>qbotix_msgs</depend>
+
+  <!-- Navigation -->
+  <depend>robot_state_publisher</depend>
+  <depend>robot_localization</depend>
+  <depend>xacro</depend>
+  <depend>rviz2</depend>
+
+  <!-- ZED camera wrapper (installed separately — see install_deps.sh) -->
+  <exec_depend>zed_wrapper</exec_depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

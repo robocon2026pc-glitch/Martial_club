@@ -1,0 +1,8 @@
+# Request
+bool   enable_detection
+string target_class     # "spear", "fist"  — "" means accept any class
+int32  target_slot      # 1-6 (rack slot number)   —  0 means no slot preference
+float32 arm_x_offset_m  # physical offset of arm centre from camera axis (m)
+---
+# Response
+bool success
